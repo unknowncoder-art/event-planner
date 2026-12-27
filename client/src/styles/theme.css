@@ -1,0 +1,14 @@
+:root {
+  --bg: #fbfdf9;
+  --surface: #ffffff;
+  --text: #17352b;
+  --muted: #5b7068;
+  --green: #0f5c46;
+  --marigold: #ffab0f;
+  --rani: #c2185b;
+  --line: #dbe7e0;
+  --font-head: "Baloo 2", system-ui, sans-serif;
+  --font-body: "Mukta", system-ui, sans-serif;
+  --radius: 18px;
+  --space: 16px;
+}
