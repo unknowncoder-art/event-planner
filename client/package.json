@@ -1,8 +1,14 @@
-{"name":"event-planner","private":true,
-"engines":{"node":">=22.9"},
+{
+    "name":"event-planner",
+    "private":true,
+    "engines":
+    {
+        "node":">=22.9"
+    },
 "scripts":{
 "build":"npm install --prefix client --include=dev && npm run build --prefix client && npm install --prefix server --include=dev && npm run build --prefix server",
-"start":"npm start --prefix server"}}
+"start":"npm start --prefix server"
+}},
 {
     "name": "client",
     "private": true,
