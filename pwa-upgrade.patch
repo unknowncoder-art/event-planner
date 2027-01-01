@@ -1,0 +1,635 @@
+From 37f6dce9d4957076b219bdc1060d44e665ceeaac Mon Sep 17 00:00:00 2001
+From: Haseeb <haseeb@users.noreply.github.com>
+Date: Fri, 1 Jan 2027 16:39:42 +0000
+Subject: [PATCH] Add PWA install, animations and saved details
+
+---
+ client/index.html                  |  21 ++++---
+ client/package-lock.json           |  49 ++++++++++++++++
+ client/package.json                |  12 +++-
+ client/public/icon-192.png         | Bin 0 -> 7098 bytes
+ client/public/icon-512.png         | Bin 0 -> 9626 bytes
+ client/public/manifest.webmanifest |   2 +
+ client/public/sw.js                |  32 ++++++++++
+ client/src/App.tsx                 |  90 +++++++++--------------------
+ client/src/BookingForm.tsx         |   5 +-
+ client/src/InstallButton.tsx       |  27 +++++++++
+ client/src/main.tsx                |  10 +++-
+ client/src/saved.ts                |  12 ++++
+ client/src/styles/premium.css      |   9 +++
+ 13 files changed, 190 insertions(+), 79 deletions(-)
+ create mode 100644 client/public/icon-192.png
+ create mode 100644 client/public/icon-512.png
+ create mode 100644 client/public/manifest.webmanifest
+ create mode 100644 client/public/sw.js
+ create mode 100644 client/src/InstallButton.tsx
+ create mode 100644 client/src/saved.ts
+ create mode 100644 client/src/styles/premium.css
+
+diff --git a/client/index.html b/client/index.html
+index 8fc3080..5ce525e 100644
+--- a/client/index.html
++++ b/client/index.html
+@@ -1,17 +1,16 @@
+ <!doctype html>
+ <html lang="en">
+-
+ <head>
+-    <meta charset="UTF-8" />
+-    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+-    <link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@600;800&family=Mukta:wght@400;600&display=swap"
+-        rel="stylesheet" />
+-    <title>Event Planner</title>
++  <meta charset="UTF-8" />
++  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
++  <meta name="theme-color" content="#0f5c46" />
++  <link rel="manifest" href="/manifest.webmanifest" />
++  <link rel="apple-touch-icon" href="/icon-192.png" />
++  <link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@600;800&family=Mukta:wght@400;600&display=swap" rel="stylesheet" />
++  <title>Event Planner</title>
+ </head>
+-
+ <body>
+-    <div id="root"></div>
+-    <script type="module" src="/src/main.tsx"></script>
++  <div id="root"></div>
++  <script type="module" src="/src/main.tsx"></script>
+ </body>
+-
+-</html>
+\ No newline at end of file
++</html>
+diff --git a/client/package-lock.json b/client/package-lock.json
+index 126da2e..db462e7 100644
+--- a/client/package-lock.json
++++ b/client/package-lock.json
+@@ -6,6 +6,7 @@
+     "": {
+       "name": "client",
+       "dependencies": {
++        "framer-motion": "^11.18.2",
+         "react": "^18.3.1",
+         "react-dom": "^18.3.1"
+       },
+@@ -1368,6 +1369,33 @@
+         "node": ">=6"
+       }
+     },
++    "node_modules/framer-motion": {
++      "version": "11.18.2",
++      "resolved": "https://registry.npmjs.org/framer-motion/-/framer-motion-11.18.2.tgz",
++      "integrity": "sha512-5F5Och7wrvtLVElIpclDT0CBzMVg3dL22B64aZwHtsIY8RB4mXICLrkajK4G9R+ieSAGcgrLeae2SeUTg2pr6w==",
++      "license": "MIT",
++      "dependencies": {
++        "motion-dom": "^11.18.1",
++        "motion-utils": "^11.18.1",
++        "tslib": "^2.4.0"
++      },
++      "peerDependencies": {
++        "@emotion/is-prop-valid": "*",
++        "react": "^18.0.0 || ^19.0.0",
++        "react-dom": "^18.0.0 || ^19.0.0"
++      },
++      "peerDependenciesMeta": {
++        "@emotion/is-prop-valid": {
++          "optional": true
++        },
++        "react": {
++          "optional": true
++        },
++        "react-dom": {
++          "optional": true
++        }
++      }
++    },
+     "node_modules/fsevents": {
+       "version": "2.3.3",
+       "resolved": "https://registry.npmjs.org/fsevents/-/fsevents-2.3.3.tgz",
+@@ -1447,6 +1475,21 @@
+         "yallist": "^3.0.2"
+       }
+     },
++    "node_modules/motion-dom": {
++      "version": "11.18.1",
++      "resolved": "https://registry.npmjs.org/motion-dom/-/motion-dom-11.18.1.tgz",
++      "integrity": "sha512-g76KvA001z+atjfxczdRtw/RXOM3OMSdd1f4DL77qCTF/+avrRJiawSG4yDibEQ215sr9kpinSlX2pCTJ9zbhw==",
++      "license": "MIT",
++      "dependencies": {
++        "motion-utils": "^11.18.1"
++      }
++    },
++    "node_modules/motion-utils": {
++      "version": "11.18.1",
++      "resolved": "https://registry.npmjs.org/motion-utils/-/motion-utils-11.18.1.tgz",
++      "integrity": "sha512-49Kt+HKjtbJKLtgO/LKj9Ld+6vw9BjH5d9sc40R/kVyH8GLAXgT42M2NnuPcJNuA3s9ZfZBUcwIgpmZWGEE+hA==",
++      "license": "MIT"
++    },
+     "node_modules/ms": {
+       "version": "2.1.3",
+       "resolved": "https://registry.npmjs.org/ms/-/ms-2.1.3.tgz",
+@@ -1629,6 +1672,12 @@
+         "node": ">=6.0.0"
+       }
+     },
++    "node_modules/tslib": {
++      "version": "2.9.1",
++      "resolved": "https://registry.npmjs.org/tslib/-/tslib-2.9.1.tgz",
++      "integrity": "sha512-a4Ux9VKuIMHsOS7ENbEq6hK2ZGYIT27Rtl0E4eD9KqwxhKiQeMZE/9xb3IdYwWaSOyIBQLExhQgXDTYoiCxnWA==",
++      "license": "0BSD"
++    },
+     "node_modules/typescript": {
+       "version": "5.9.3",
+       "resolved": "https://registry.npmjs.org/typescript/-/typescript-5.9.3.tgz",
+diff --git a/client/package.json b/client/package.json
+index af8e609..d2fa0d0 100644
+--- a/client/package.json
++++ b/client/package.json
+@@ -2,8 +2,16 @@
+   "name": "client",
+   "private": true,
+   "type": "module",
+-  "scripts": { "dev": "vite --host", "build": "tsc && vite build", "preview": "vite preview" },
+-  "dependencies": { "react": "^18.3.1", "react-dom": "^18.3.1" },
++  "scripts": {
++    "dev": "vite --host",
++    "build": "tsc && vite build",
++    "preview": "vite preview"
++  },
++  "dependencies": {
++    "framer-motion": "^11.18.2",
++    "react": "^18.3.1",
++    "react-dom": "^18.3.1"
++  },
+   "devDependencies": {
+     "@types/react": "^18.3.3",
+     "@types/react-dom": "^18.3.0",
+diff --git a/client/public/icon-192.png b/client/public/icon-192.png
+new file mode 100644
+index 0000000000000000000000000000000000000000..ddf05dedc166893157616a50b18a2f98c1f21b22
+GIT binary patch
+literal 7098
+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
+CzF@Eb
+
+literal 0
+HcmV?d00001
+
+diff --git a/client/public/icon-512.png b/client/public/icon-512.png
+new file mode 100644
+index 0000000000000000000000000000000000000000..5d73ad0945676c99850673acd56689c620e12c46
+GIT binary patch
+literal 9626
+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
+
+literal 0
+HcmV?d00001
+
+diff --git a/client/public/manifest.webmanifest b/client/public/manifest.webmanifest
+new file mode 100644
+index 0000000..1cde86e
+--- /dev/null
++++ b/client/public/manifest.webmanifest
+@@ -0,0 +1,2 @@
++{"name":"Event Planner","short_name":"Events","start_url":"/","scope":"/","display":"standalone","background_color":"#fbfdf9","theme_color":"#0f5c46",
++"icons":[{"src":"/icon-192.png","sizes":"192x192","type":"image/png"},{"src":"/icon-512.png","sizes":"512x512","type":"image/png","purpose":"any"},{"src":"/icon-512.png","sizes":"512x512","type":"image/png","purpose":"maskable"}]}
+diff --git a/client/public/sw.js b/client/public/sw.js
+new file mode 100644
+index 0000000..859631f
+--- /dev/null
++++ b/client/public/sw.js
+@@ -0,0 +1,32 @@
++const CACHE = "events-v1";
++self.addEventListener("install", (e) => e.waitUntil((async () => {
++  const cache = await caches.open(CACHE);
++  const res = await fetch("/", { cache: "reload" });
++  const assets = (await res.clone().text()).match(/\/assets\/[^"']+/g) ?? [];
++  await cache.put("/", res);
++  await cache.addAll(assets);
++  await self.skipWaiting();
++})()));
++self.addEventListener("activate", (e) => e.waitUntil((async () => {
++  for (const key of await caches.keys()) if (key !== CACHE) await caches.delete(key);
++  await self.clients.claim();
++})()));
++self.addEventListener("fetch", (e) => {
++  const req = e.request, url = new URL(req.url);
++  // bookings aur admin data kabhi cache nahi hota
++  if (req.method !== "GET" || url.origin !== location.origin || url.pathname.startsWith("/api/")) return;
++  e.respondWith((async () => {
++    const cache = await caches.open(CACHE);
++    if (req.mode === "navigate") {
++      try {
++        const res = await fetch(req);
++        if (res.ok) await cache.put("/", res.clone());
++        return res;
++      } catch { return (await cache.match("/")) ?? Response.error(); }
++    }
++    const hit = await cache.match(req);
++    const fresh = fetch(req).then((res) => { if (res.ok) cache.put(req, res.clone()); return res; });
++    if (hit) { e.waitUntil(fresh.catch(() => {})); return hit; }
++    return fresh;
++  })());
++});
+diff --git a/client/src/App.tsx b/client/src/App.tsx
+index 92e9f9f..abf6ba8 100644
+--- a/client/src/App.tsx
++++ b/client/src/App.tsx
+@@ -1,40 +1,31 @@
+ import { useState } from "react";
++import { AnimatePresence, motion } from "framer-motion";
+ import Gallery from "./Gallery";
+ import BookingForm from "./BookingForm";
++import InstallButton from "./InstallButton";
+ import { ADDONS, CONTACT, EVENTS, Item } from "./data";
+ 
+-function Card({
+-  item,
+-  active,
+-  onClick,
+-}: {
+-  item: Item;
+-  active: boolean;
+-  onClick: () => void;
+-}) {
++function Card({ item, active, onClick }: { item: Item; active: boolean; onClick: () => void }) {
+   return (
+-    <button
+-      type="button"
+-      className={`card ${active ? "active" : ""}`}
+-      aria-pressed={active}
+-      onClick={onClick}
+-    >
++    <motion.button type="button" className={`card ${active ? "active" : ""}`} aria-pressed={active}
++      onClick={onClick} whileTap={{ scale: 0.95 }}>
+       <img src={item.image} alt="" loading="lazy" />
+       <strong>{item.name}</strong>
+       <span>{item.note}</span>
+-      {active && <b className="tick">✓</b>}
+-    </button>
++      <AnimatePresence>
++        {active && (
++          <motion.b className="tick" initial={{ scale: 0, rotate: -90 }} animate={{ scale: 1, rotate: 0 }} exit={{ scale: 0 }}>✓</motion.b>
++        )}
++      </AnimatePresence>
++    </motion.button>
+   );
+ }
+ 
+ export default function App() {
+-  const [event, setEvent] = useState<string>("");
++  const [event, setEvent] = useState("");
+   const [addons, setAddons] = useState<string[]>([]);
+-
+   const toggle = (id: string) =>
+-    setAddons((list) =>
+-      list.includes(id) ? list.filter((x) => x !== id) : [...list, id],
+-    );
++    setAddons((list) => (list.includes(id) ? list.filter((x) => x !== id) : [...list, id]));
+ 
+   const chosen = EVENTS.find((e) => e.id === event);
+   const extras = ADDONS.filter((a) => addons.includes(a.id)).map((a) => a.name);
+@@ -45,74 +36,47 @@ export default function App() {
+   return (
+     <>
+       <header className="hero">
+-        <div className="toran" aria-hidden="true" />
++        <motion.div className="toran" aria-hidden="true" initial={{ y: -48 }} animate={{ y: 0 }}
++          transition={{ type: "spring", stiffness: 120, damping: 9 }} />
+         <h1>Aap ki khushi, hamari sajawat</h1>
+-        <p>Event chunein, decoration chunein, aur humein WhatsApp kar dein.</p>
+-        <a className="btn" href="#events">
+-          Event chunein
+-        </a>
+-        <a className="hero-link" href="#gallery">
+-          Hamara kaam dekhein
+-        </a>
++        <p>Event chunein, decoration chunein, aur booking bhej dein.</p>
++        <a className="btn" href="#events">Event chunein</a>
++        <a className="hero-link" href="#gallery">Hamara kaam dekhein</a>
++        <InstallButton />
+       </header>
+ 
+       <main>
+         <section id="events">
+           <h2>1. Aap ka event kya hai?</h2>
+           <div className="grid">
+-            {EVENTS.map((e) => (
+-              <Card
+-                key={e.id}
+-                item={e}
+-                active={event === e.id}
+-                onClick={() => setEvent(e.id)}
+-              />
+-            ))}
++            {EVENTS.map((e) => <Card key={e.id} item={e} active={event === e.id} onClick={() => setEvent(e.id)} />)}
+           </div>
+         </section>
+-
+         <section>
+           <h2>2. Kya kya lagana hai?</h2>
+           <div className="grid">
+-            {ADDONS.map((a) => (
+-              <Card
+-                key={a.id}
+-                item={a}
+-                active={addons.includes(a.id)}
+-                onClick={() => toggle(a.id)}
+-              />
+-            ))}
++            {ADDONS.map((a) => <Card key={a.id} item={a} active={addons.includes(a.id)} onClick={() => toggle(a.id)} />)}
+           </div>
+         </section>
+-
+         <section id="booking">
+           <h2>3. Apni details likhein</h2>
+           <BookingForm event={chosen?.name} extras={extras} />
+         </section>
+-
+         <Gallery />
+-
+         <section id="contact" className="contact">
+           <h2>Humse rabta karein</h2>
+-          <a href={`tel:${CONTACT.phone.replace(/\s/g, "")}`}>
+-            Call: {CONTACT.phone}
+-          </a>
+-          <a
+-            href={`mailto:${CONTACT.email}?subject=Event booking&body=${encodeURIComponent(message)}`}
+-          >
+-            Email: {CONTACT.email}
+-          </a>
++          <a href={`tel:${CONTACT.phone.replace(/\s/g, "")}`}>Call: {CONTACT.phone}</a>
++          <a href={`https://wa.me/${CONTACT.whatsapp}?text=${encodeURIComponent(message)}`}>WhatsApp karein</a>
++          <a href={`mailto:${CONTACT.email}?subject=Event booking&body=${encodeURIComponent(message)}`}>Email: {CONTACT.email}</a>
+         </section>
+       </main>
+ 
+       <div className="bar">
+-        <span>
++        <motion.span key={event + addons.join()} initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }}>
+           <strong>{chosen?.name ?? "Pehle event chunein"}</strong>
+           <small>{extras.join(", ") || "Decoration optional hai"}</small>
+-        </span>
+-        <a className="btn" href={chosen ? "#booking" : "#events"}>
+-          {chosen ? "Details bharein" : "Chunein"}
+-        </a>
++        </motion.span>
++        <a className="btn" href={chosen ? "#booking" : "#events"}>{chosen ? "Details bharein" : "Chunein"}</a>
+       </div>
+     </>
+   );
+diff --git a/client/src/BookingForm.tsx b/client/src/BookingForm.tsx
+index 321a730..a96440a 100644
+--- a/client/src/BookingForm.tsx
++++ b/client/src/BookingForm.tsx
+@@ -1,5 +1,6 @@
+ import { FormEvent, useState } from "react";
+ import { CONTACT } from "./data";
++import { loadSaved, saveDetails } from "./saved";
+ 
+ export interface Booking { name: string; phone: string; date: string; venue: string; guests: string; notes: string }
+ type Errors = Partial<Record<keyof Booking, string>>;
+@@ -30,7 +31,7 @@ const FIELDS: { key: keyof Booking; label: string; type: string; auto?: string }
+ ];
+ 
+ export default function BookingForm({ event, extras }: { event?: string; extras: string[] }) {
+-  const [data, setData] = useState<Booking>(EMPTY);
++  const [data, setData] = useState<Booking>(() => ({ ...EMPTY, ...loadSaved() }));
+   const [errors, setErrors] = useState<Errors>({});
+   const [eventError, setEventError] = useState(false);
+   const [status, setStatus] = useState<"idle" | "sending" | "error">("idle");
+@@ -67,7 +68,7 @@ export default function BookingForm({ event, extras }: { event?: string; extras:
+       });
+       if (!res.ok) throw new Error();
+       setSentLink(link);
+-      setData(EMPTY);
++      setData({ ...EMPTY, ...saveDetails(data) });
+       setStatus("idle");
+     } catch {
+       setStatus("error");
+diff --git a/client/src/InstallButton.tsx b/client/src/InstallButton.tsx
+new file mode 100644
+index 0000000..400c69b
+--- /dev/null
++++ b/client/src/InstallButton.tsx
+@@ -0,0 +1,27 @@
++import { useEffect, useState } from "react";
++
++type Prompt = Event & { prompt: () => Promise<void> };
++let saved: Prompt | null = null;
++// event jaldi aata hai, is liye file load hote hi sunte hain
++window.addEventListener("beforeinstallprompt", (e) => {
++  e.preventDefault();
++  saved = e as Prompt;
++  window.dispatchEvent(new Event("can-install"));
++});
++
++export default function InstallButton() {
++  const [ready, setReady] = useState(!!saved);
++  useEffect(() => {
++    const on = () => setReady(true);
++    window.addEventListener("can-install", on);
++    return () => window.removeEventListener("can-install", on);
++  }, []);
++  const ios = /iphone|ipad|ipod/i.test(navigator.userAgent);
++  if (matchMedia("(display-mode: standalone)").matches) return null;
++  if (ready) return (
++    <button type="button" className="install" onClick={async () => { await saved?.prompt(); saved = null; setReady(false); }}>
++      Phone par app lagayein
++    </button>
++  );
++  return ios ? <p className="ios-hint">App lagane ke liye Safari mein Share, phir “Add to Home Screen” dabayein.</p> : null;
++}
+diff --git a/client/src/main.tsx b/client/src/main.tsx
+index 3942db2..a3a39df 100644
+--- a/client/src/main.tsx
++++ b/client/src/main.tsx
+@@ -1,6 +1,14 @@
+ import { createRoot } from "react-dom/client";
++import { MotionConfig } from "framer-motion";
+ import App from "./App";
+ import Admin from "./Admin";
+ import "./styles/theme.css";
+ import "./styles/global.css";
+-createRoot(document.getElementById("root")!).render(location.pathname.startsWith("/admin") ? <Admin /> : <App />);
++import "./styles/premium.css";
++
++createRoot(document.getElementById("root")!).render(
++  <MotionConfig reducedMotion="user">{location.pathname.startsWith("/admin") ? <Admin /> : <App />}</MotionConfig>,
++);
++if (import.meta.env.PROD && "serviceWorker" in navigator) {
++  addEventListener("load", () => navigator.serviceWorker.register("/sw.js").catch(console.error));
++}
+diff --git a/client/src/saved.ts b/client/src/saved.ts
+new file mode 100644
+index 0000000..afec1ae
+--- /dev/null
++++ b/client/src/saved.ts
+@@ -0,0 +1,12 @@
++// purane client ko naam, number aur jagah dobara na likhni paray
++const KEY = "ep-details";
++type Details = { name: string; phone: string; venue: string };
++
++export function loadSaved(): Partial<Details> {
++  try { return JSON.parse(localStorage.getItem(KEY) ?? "{}") ?? {}; } catch { return {}; }
++}
++export function saveDetails({ name, phone, venue }: Details): Details {
++  const details = { name, phone, venue };
++  try { localStorage.setItem(KEY, JSON.stringify(details)); } catch { /* private mode */ }
++  return details;
++}
+diff --git a/client/src/styles/premium.css b/client/src/styles/premium.css
+new file mode 100644
+index 0000000..46d4913
+--- /dev/null
++++ b/client/src/styles/premium.css
+@@ -0,0 +1,9 @@
++body { -webkit-tap-highlight-color: transparent; }
++.hero { background: radial-gradient(120% 90% at 50% 0, #16785c, var(--green) 60%, #093d2f); padding-top: env(safe-area-inset-top); overflow: hidden; }
++.btn { box-shadow: 0 6px 18px rgb(255 171 15 / .35); transition: transform .15s; }
++.btn:active { transform: scale(.96); }
++.card { box-shadow: 0 8px 24px -16px rgb(15 92 70 / .45); transition: border-color .2s, background-color .2s; }
++.card.active { box-shadow: 0 12px 28px -14px rgb(194 24 91 / .55); }
++.bar { box-shadow: 0 -8px 28px -18px rgb(15 92 70 / .5); }
++.install { display: block; margin: 16px auto 0; min-height: 48px; padding: 0 22px; border: 2px solid #fff; border-radius: 99px; background: transparent; color: #fff; font: 600 1rem var(--font-body); cursor: pointer; }
++.hero .ios-hint { margin: 16px auto 0; font-size: .9rem; }
+-- 
+2.43.0
+
